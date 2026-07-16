@@ -2,6 +2,10 @@
 
 **Your agent says it's done. Make it prove it.**
 
+[![CI](https://github.com/LeaiFish/proof-of-done/actions/workflows/ci.yml/badge.svg)](https://github.com/LeaiFish/proof-of-done/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python 3.9+ stdlib only](https://img.shields.io/badge/python-3.9%2B%20·%20zero%20deps-green)
+
 [English](#why) · [中文](#中文)
 
 A zero-dependency Claude Code plugin that turns "✅ All done!" from a vibe into a
@@ -129,6 +133,10 @@ agent-agnostic; the enforcement hooks are Claude Code's. Ports welcome — the w
 gate is one stdin-JSON script.
 
 **Python version?** 3.9+, stdlib only.
+
+**Platforms?** Developed and end-to-end tested on macOS; test suite runs on Linux in CI.
+Windows is untested — the hooks invoke `python3`, so at minimum you need `python3` on
+PATH. Reports welcome.
 
 ## Development
 

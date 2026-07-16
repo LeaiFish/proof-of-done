@@ -246,3 +246,23 @@ class TestCli(PodTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFailClosed(PodTestCase):
+    def test_invalid_global_timeout_rejected(self):
+        c = make_contract([crit("C1", "true")])
+        c["timeout"] = "5m"
+        self.write_contract(c)
+        with self.assertRaises(podlib.ContractError):
+            podlib.load_contract(self.pod)
+
+    def test_gate_internal_error_blocks_not_bypasses(self):
+        self.write_contract(make_contract([crit("C1", "true")]))
+        podlib.seal(self.pod)
+        os.chmod(self.pod, 0o555)  # evidence dir creation will fail
+        try:
+            code, out = self.run_hook(GATE, self.stop_payload())
+        finally:
+            os.chmod(self.pod, 0o755)
+        self.assertEqual(out.get("decision"), "block")
+        self.assertIn("internal error", out["reason"])

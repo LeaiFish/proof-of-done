@@ -106,4 +106,14 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception as e:  # fail closed: a crashed gate must not become a free pass
+        block(
+            f"proof-of-done: the completion gate hit an internal error ({type(e).__name__}: {e}). "
+            "Completion cannot be verified, so it is not granted. Fix the cause if you can "
+            "(e.g. permissions on .pod/); otherwise ask the human to run `pod release` or "
+            "set POD_DISABLE=1."
+        )

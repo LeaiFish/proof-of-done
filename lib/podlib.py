@@ -78,6 +78,9 @@ def validate_contract(data):
     ma = data.get("max_attempts", DEFAULT_MAX_ATTEMPTS)
     if not isinstance(ma, int) or ma <= 0:
         raise ContractError('"max_attempts" must be a positive integer')
+    gt = data.get("timeout", DEFAULT_TIMEOUT)
+    if not isinstance(gt, int) or gt <= 0:
+        raise ContractError('"timeout" must be a positive integer (seconds)')
 
 
 def contract_hash(pod_dir):
