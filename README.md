@@ -141,8 +141,10 @@ PATH. Reports welcome.
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests -v   # 24 tests
+python3 -m unittest discover -s tests -v
 ```
+
+CI runs the suite on Linux and macOS, Python 3.9 and 3.13.
 
 ---
 
