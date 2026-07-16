@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""pod — proof-of-done CLI.
+
+Commands:
+  pod init              scaffold .pod/ with a contract template
+  pod seal              hash-lock the contract (the finish line is now fixed)
+  pod status            show seal state, attempts, and criteria
+  pod verify            run all verify commands now (does not consume attempts)
+  pod release           remove the lock (human escape hatch)
+  pod report            print the latest report
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+import podlib  # noqa: E402
+
+TEMPLATE = {
+    "task": "Describe the task here",
+    "max_attempts": 20,
+    "criteria": [
+        {
+            "id": "C1",
+            "desc": "All unit tests pass",
+            "verify": "echo 'replace me with a real command' && false",
+        }
+    ],
+}
+
+
+def get_pod_dir(create=False):
+    pod = podlib.find_pod_dir(os.getcwd())
+    if pod is None and create:
+        pod = Path(os.getcwd()) / podlib.POD_DIR_NAME
+        pod.mkdir(parents=True, exist_ok=True)
+    if pod is None:
+        sys.exit("pod: no .pod directory found (run `pod init` first)")
+    return pod
+
+
+def cmd_init(_args):
+    pod = get_pod_dir(create=True)
+    contract = pod / podlib.CONTRACT
+    if contract.exists():
+        print(f"already initialized: {contract}")
+    else:
+        contract.write_text(json.dumps(TEMPLATE, indent=2) + "\n", encoding="utf-8")
+        print(f"created {contract}")
+    print("next: edit contract.json with real acceptance criteria, then run `pod seal`")
+
+
+def cmd_seal(_args):
+    pod = get_pod_dir()
+    try:
+        lock = podlib.seal(pod)
+    except podlib.ContractError as e:
+        sys.exit(f"pod: cannot seal: {e}")
+    print(f"sealed at {lock['sealed_at']} (sha256 {lock['sha256'][:12]}…)")
+    print("the contract is now locked; completion requires all criteria to pass.")
+
+
+def cmd_status(_args):
+    pod = get_pod_dir()
+    status = podlib.seal_status(pod)
+    print(f"contract: {pod / podlib.CONTRACT}")
+    print(f"seal:     {status}")
+    if status == "missing":
+        return
+    try:
+        contract = podlib.load_contract(pod)
+    except podlib.ContractError as e:
+        print(f"invalid:  {e}")
+        return
+    state = podlib.load_state(pod)
+    print(f"attempts: {state['attempts']} / {contract.get('max_attempts', podlib.DEFAULT_MAX_ATTEMPTS)}")
+    print("criteria:")
+    last_failed = set(state["history"][-1]["failed_ids"]) if state["history"] else None
+    for c in contract["criteria"]:
+        mark = " "
+        if last_failed is not None:
+            mark = "✗" if c["id"] in last_failed else "✓"
+        print(f"  [{mark}] {c['id']}: {c['desc']}  →  {c['verify']}")
+
+
+def cmd_verify(_args):
+    pod = get_pod_dir()
+    try:
+        contract = podlib.load_contract(pod)
+    except podlib.ContractError as e:
+        sys.exit(f"pod: {e}")
+    results = podlib.run_criteria(contract, pod, attempt=0)
+    failed = [r for r in results if not r["passed"]]
+    for r in results:
+        icon = "✅" if r["passed"] else "❌"
+        print(f"{icon} {r['id']}: {r['desc']} (exit {r['exit_code']}, {r['duration_s']}s)")
+        if not r["passed"]:
+            tail = r["output_tail"].strip()
+            if tail:
+                print("   " + "\n   ".join(tail.splitlines()[-6:]))
+    print(f"\n{len(results) - len(failed)}/{len(results)} criteria passing")
+    sys.exit(1 if failed else 0)
+
+
+def cmd_release(_args):
+    pod = get_pod_dir()
+    if podlib.release(pod):
+        print("lock removed; contract can be edited again.")
+    else:
+        print("nothing to release (not sealed).")
+
+
+def cmd_report(_args):
+    pod = get_pod_dir()
+    report = pod / podlib.REPORT
+    if not report.is_file():
+        sys.exit("pod: no report yet")
+    print(report.read_text(encoding="utf-8"))
+
+
+COMMANDS = {
+    "init": cmd_init,
+    "seal": cmd_seal,
+    "status": cmd_status,
+    "verify": cmd_verify,
+    "release": cmd_release,
+    "report": cmd_report,
+}
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help") or args[0] not in COMMANDS:
+        print(__doc__.strip())
+        sys.exit(0 if args and args[0] in ("-h", "--help") else 1)
+    COMMANDS[args[0]](args[1:])
+
+
+if __name__ == "__main__":
+    main()

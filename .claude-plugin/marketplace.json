@@ -1,0 +1,15 @@
+{
+  "name": "proof-of-done",
+  "description": "Evidence-gated completion for Claude Code: sealed executable acceptance criteria that block the agent from stopping until they pass.",
+  "owner": {
+    "name": "Lea",
+    "url": "https://github.com/LeaiFish"
+  },
+  "plugins": [
+    {
+      "name": "proof-of-done",
+      "source": "./",
+      "description": "Your agent says it's done. Make it prove it."
+    }
+  ]
+}

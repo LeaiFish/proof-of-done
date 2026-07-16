@@ -1,0 +1,10 @@
+{
+  "name": "proof-of-done",
+  "description": "Your agent says it's done. Make it prove it. Executable acceptance criteria, sealed before work starts, verified before the agent is allowed to stop.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Lea"
+  },
+  "homepage": "https://github.com/LeaiFish/proof-of-done",
+  "license": "MIT"
+}
